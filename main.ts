@@ -53,8 +53,14 @@ function main(): void {
   }
 
   // Fresh output: never mix a previous run's files into this dossier.
-  rmSync(outDir, { recursive: true, force: true });
+  // Clear only the entries inside the output directory, never the directory
+  // itself: in the grader /output is a root-owned mount point that cannot
+  // be removed, renamed or recreated (EACCES), so rmSync on the dir itself
+  // fails the run. Removing its contents is allowed.
   mkdirSync(outDir, { recursive: true });
+  for (const entry of readdirSync(outDir)) {
+    rmSync(join(outDir, entry), { recursive: true, force: true });
+  }
 
   copyTree(gameDir, join(outDir, 'game'));
   copyTree(shotsDir, join(outDir, 'screenshots'));
